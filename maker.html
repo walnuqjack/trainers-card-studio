@@ -548,6 +548,7 @@
         <li>カード枠・バッジ等の各種パーツ画像は、公式モチーフをもとに運営者が描き起こしたファンアート素材です。</li>
         <li>一部ボールシルエット素材：<a href="https://commons.nicovideo.jp/works/nc181114" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ニコニ・コモンズ（nc181114）</a> の配布素材を使用しています。</li>
         <li>手持ちポケモンの画像・図鑑データには <strong>PokéAPI</strong> の公開リソースを使用しています。</li>
+        <li>ギザみみピチュー（Spiky-eared Pichu）専用イラスト：<a href="https://www.deviantart.com/ericsebastianes/art/Spiky-Eared-Pichu-Home-style-1075410999" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ericsebastianes</a>（許諾を得て使用）</li>
         <li>使用フォント：<strong>Murecho</strong>（Google Fonts / SIL Open Font License 1.1）</li>
       </ul>
     </div>
@@ -836,12 +837,11 @@
     if (!poke || !poke.dex) return '';
     const dexStr = String(poke.dex);
 
-    // ★自作イラスト差し込み用（ギザみみピチューの画像を images/pichu_spiky.png として入れたら下のコメントアウトを外す）
-    // if (dexStr === '172-spiky-eared') return 'images/pichu_spiky.png';
+    // ギザみみピチュー用の専用イラスト
+    if (dexStr === '172-spiky-eared') return 'images/pichu_spiky.png';
 
     // 底の刻印違い・模様なし等、HOMEスプライトに別画像がないものは通常姿の画像IDを使用
     const aliasMap = {
-      '172-spiky-eared': '172', // ← 自作イラストを入れるまでの仮表示（通常ピチュー）
       '854-antique': '854',
       '855-antique': '855',
       '1012-artisan': '1012',
@@ -1978,7 +1978,7 @@
         if (pMap.has(spriteKey)) return;
 
         let label = formIdToJpName.get(formId) || '';
-        if (spriteKey === '172-spiky-eared') label = 'ギザみみ（未実装）';
+        if (spriteKey === '172-spiky-eared') label = 'ギザみみ / Spiky-eared：by ericsebastianes';
         if (!label) {
           if (isDefaultForm && isDefaultPoke) {
             label = '通常のすがた';
