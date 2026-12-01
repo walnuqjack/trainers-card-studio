@@ -127,6 +127,94 @@
       grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
       gap: 8px;
     }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .preset-card {
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    }
+    .preset-card:hover {
+      border-color: #3b82f6;
+      transform: translateY(-1px);
+    }
+    .preset-card.active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+    .preset-card img {
+      width: 100%;
+      height: 96px;
+      object-fit: cover;
+      display: block;
+      border-radius: 5px;
+      background: #e2e8f0;
+    }
+    .preset-card-preview {
+      width: 100%;
+      height: 96px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 3px;
+      padding: 3px;
+      border-radius: 5px;
+      background: #e2e8f0;
+    }
+    .preset-card-preview span {
+      display: block;
+      min-width: 0;
+      border-radius: 3px;
+    }
+    .preset-card-name {
+      display: block;
+      margin-top: 7px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #1e293b;
+      text-align: center;
+    }
+    .preset-category-title {
+      margin: 4px 0 8px;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .preset-empty {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 12px;
+    }
+    .preset-details {
+      margin-bottom: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    .preset-details summary {
+      padding: 8px 10px;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .preset-details-content {
+      padding: 2px 10px 10px;
+    }
 
     .box {
       display: flex;
@@ -409,6 +497,18 @@
           3. パーツカラー変更
         </summary>
         <div style="margin-top: 12px; padding-top: 10px; border-top: 2px solid #eee;">
+          <details class="preset-details">
+            <summary>カラープリセットを表示</summary>
+            <div class="preset-details-content">
+              <div class="preset-category-title">ベーシック</div>
+              <div class="preset-grid" id="basicPresetGrid"></div>
+              <div class="preset-category-title">テーマ</div>
+              <div class="preset-grid" id="themePresetGrid"></div>
+              <div class="preset-empty" id="presetEmpty">
+                プリセット画像と配色を追加すると、ここに選択できるプリセットが表示されます。
+              </div>
+            </div>
+          </details>
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
             <div style="display: flex; gap: 6px;">
               <button type="button" class="btn active" id="modeRgbBtn" style="font-size: 12px; padding: 5px 10px;">RGB指定</button>
@@ -548,7 +648,8 @@
         <li>カード枠・バッジ等の各種パーツ画像は、公式モチーフをもとに運営者が描き起こしたファンアート素材です。</li>
         <li>一部ボールシルエット素材：<a href="https://commons.nicovideo.jp/works/nc181114" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ニコニ・コモンズ（nc181114）</a> の配布素材を使用しています。</li>
         <li>手持ちポケモンの画像・図鑑データには <strong>PokéAPI</strong> の公開リソースを使用しています。</li>
-        <li>ギザみみピチュー（Spiky-eared Pichu）専用イラスト：<a href="https://www.deviantart.com/ericsebastianes/art/Spiky-Eared-Pichu-Home-style-1075410999" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ericsebastianes</a>（許諾を得て使用）</li>
+        <li>ギザみみピチュー（Spiky-eared Pichu）イラスト：<a href="https://www.deviantart.com/ericsebastianes/art/Spiky-Eared-Pichu-Home-style-1075410999" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ericsebastianes</a></li>
+        <li>おきがえピカチュウ（Cosplay Pikachu）イラスト：<a href="https://www.deviantart.com/ericsebastianes/art/Cosplay-Pikachu-HOME-Style-1416228710" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ericsebastianes</a></li>
         <li>使用フォント：<strong>Murecho</strong>（Google Fonts / SIL Open Font License 1.1）</li>
       </ul>
     </div>
@@ -837,8 +938,12 @@
     if (!poke || !poke.dex) return '';
     const dexStr = String(poke.dex);
 
-    // ギザみみピチュー用の専用イラスト
-    if (dexStr === '172-spiky-eared') return 'images/pichu_spiky.png';
+    if (dexStr === '172-spiky-eared') {
+      return poke.shiny ? 'images/pichu_spiky_shiny.png' : 'images/pichu_spiky.png';
+    }
+    if (dexStr === '25-cosplay') {
+      return poke.shiny ? 'images/pikachu_cosplay_shiny.png' : 'images/pikachu_cosplay.png';
+    }
 
     // 底の刻印違い・模様なし等、HOMEスプライトに別画像がないものは通常姿の画像IDを使用
     const aliasMap = {
@@ -2002,11 +2107,31 @@
           entry.forms = list;
         }
       });
-
-      slotUpdaters.forEach(fn => fn());
     } catch (e) {
       console.warn('ポケモン・フォルム名CSVの取得に失敗しました:', e);
     }
+
+    const spikyPichu = allPokemon.find(p => p.speciesId === 172);
+    if (spikyPichu && !spikyPichu.forms.some(form => form.id === '172-spiky-eared')) {
+      spikyPichu.forms.push({
+        id: '172-spiky-eared',
+        formName: 'ギザみみピチュー',
+        isDefault: false
+      });
+    }
+    if (spikyPichu) formToSpecies.set('172-spiky-eared', 172);
+
+    const cosplayPikachu = allPokemon.find(p => p.speciesId === 25);
+    if (cosplayPikachu && !cosplayPikachu.forms.some(form => form.id === '25-cosplay')) {
+      cosplayPikachu.forms.push({
+        id: '25-cosplay',
+        formName: 'おきがえ / Cosplay Pikachu：by ericsebastianes',
+        isDefault: false
+      });
+    }
+    if (cosplayPikachu) formToSpecies.set('25-cosplay', 25);
+
+    slotUpdaters.forEach(fn => fn());
   }
 
   function updateBadgeUI() {
@@ -2150,6 +2275,929 @@
   const colorUpdaters = [];
   let activeEyedropper = null; // { layer, sync, btn }
 
+  /*
+   * カラープリセットの追加例
+   *
+   * {
+   *   id: 'preset-id',
+   *   name: 'プリセット名',
+   *   image: 'images/color-presets/preset-id.webp',
+   *   ballDesign: 'モンスターボール',
+   *   colors: {
+   *     'ベースカラー': '#2C2C2C',
+   *     '上部ライン': '#333333',
+   *     '外枠': '#333333',
+   *     'TRAINER’s CARD文字色': '#FFFFFF',
+   *     'TRAINER’s CARDフチ色': '#000000',
+   *     'ボールライン': '#FFFFFF',
+   *     'ボールラインの外フチ': '#000000',
+   *     'ボールラインの内フチ': '#000000'
+   *   }
+   * }
+   */
+  const colorPresets = [
+    // 新しいプリセットはこの配列にオブジェクトを追加します。
+{
+  id: 'preset-01',
+  group: 'テーマ',
+  name: 'モンスターボール',
+  image: 'images/color-presets/preset-01.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#bababa',
+    '上部ライン': '#ff1c30',
+    '外枠': '#b91826',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'preset-02',
+  group: 'テーマ',
+  name: 'スーパーボール',
+  image: 'images/color-presets/preset-02.webp',
+  ballDesign: 'スーパーボール',
+  colors: {
+    'ベースカラー': '#C8CED6',
+    '上部ライン': '#1F64B7',
+    '外枠': '#174A8B',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#121827',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'preset-03',
+  group: 'テーマ',
+  name: 'ハイパーボール',
+  image: 'images/color-presets/preset-03.webp',
+  ballDesign: 'ハイパーボール',
+  colors: {
+    'ベースカラー': '#D7D1B8',
+    '上部ライン': '#F3C900',
+    '外枠': '#242424',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#171717',
+    'ボールライン': '#fff2b3',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'preset-04',
+  group: 'テーマ',
+  name: 'マスターボール',
+  image: 'images/color-presets/preset-04.webp',
+  ballDesign: 'マスターボール',
+  colors: {
+    'ベースカラー': '#D8C8DF',
+    '上部ライン': '#8B3FB8',
+    '外枠': '#56247A',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#351747',
+    'ボールライン': '#F0D8F5',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'preset-05',
+  group: 'テーマ',
+  name: 'ガーネット',
+  image: 'images/color-presets/preset-05.webp',
+  ballDesign: 'プレシャスボール',
+  colors: {
+    'ベースカラー': '#9f2043',
+    '上部ライン': '#2b2b2b',
+    '外枠': '#363636',
+    'TRAINER’s CARD文字色': '#000000',
+    'TRAINER’s CARDフチ色': '#f1bf2e',
+    'ボールライン': '#000000',
+    'ボールラインの外フチ': '#f1bf2e',
+    'ボールラインの内フチ': '#f1bf2e'
+  }
+},
+{
+  id: 'preset-06',
+  group: 'テーマ',
+  name: 'サファリ',
+  image: 'images/color-presets/preset-06.webp',
+  ballDesign: 'サファリボール',
+  colors: {
+    'ベースカラー': '#68734A',
+    '上部ライン': '#A7A878',
+    '外枠': '#465034',
+    'TRAINER’s CARD文字色': '#FFF8E6',
+    'TRAINER’s CARDフチ色': '#3A3425',
+    'ボールライン': '#D6BD7D',
+    'ボールラインの外フチ': '#3A3425',
+    'ボールラインの内フチ': '#8B6B3E'
+  }
+},
+{
+  id: 'preset-07',
+  group: 'テーマ',
+  name: 'チョコレート',
+  image: 'images/color-presets/preset-07.webp',
+  ballDesign: 'パークボール',
+  colors: {
+    'ベースカラー': '#5A3428',
+    '上部ライン': '#8C5A3C',
+    '外枠': '#3D241D',
+    'TRAINER’s CARD文字色': '#FFF1D6',
+    'TRAINER’s CARDフチ色': '#3A211B',
+    'ボールライン': '#fff1d6',
+    'ボールラインの外フチ': '#3A211B',
+    'ボールラインの内フチ': '#3A211B'
+  }
+},
+{
+  id: 'preset-08',
+  group: 'テーマ',
+  name: 'スペース',
+  image: 'images/color-presets/preset-08.webp',
+  ballDesign: 'ウルトラボール',
+  colors: {
+    'ベースカラー': '#203250',
+    '上部ライン': '#13ddec',
+    '外枠': '#07506b',
+    'TRAINER’s CARD文字色': '#023164',
+    'TRAINER’s CARDフチ色': '#e9ffff',
+    'ボールライン': '#023164',
+    'ボールラインの外フチ': '#e9ffff',
+    'ボールラインの内フチ': '#e9ffff'
+  }
+},
+{
+  id: 'preset-09',
+  group: 'テーマ',
+  name: 'モダン',
+  image: 'images/color-presets/preset-09.webp',
+  ballDesign: 'ネストボール',  
+  colors: {
+    'ベースカラー': '#e6d5b2',
+    '上部ライン': '#3d7c78',
+    '外枠': '#28524f',
+    'TRAINER’s CARD文字色': '#fff1d6',
+    'TRAINER’s CARDフチ色': '#243b39',
+    'ボールライン': '#e19a6b',
+    'ボールラインの外フチ': '#49332d',
+    'ボールラインの内フチ': '#49332d'
+  }
+},
+{
+  id: 'preset-10',
+  group: 'テーマ',
+  name: '桜',
+  image: 'images/color-presets/preset-10.webp',
+  ballDesign: 'ラブラブボール',
+  colors: {
+    'ベースカラー': '#d98ca3',
+    '上部ライン': '#f0b7c7',
+    '外枠': '#9D526A',
+    'TRAINER’s CARD文字色': '#fff5f7',
+    'TRAINER’s CARDフチ色': '#663547',
+    'ボールライン': '#fff5f7',
+    'ボールラインの外フチ': '#663547',
+    'ボールラインの内フチ': '#732640'
+  }
+},
+{
+  id: 'preset-11',
+  group: 'テーマ',
+  name: 'サイバー',
+  image: 'images/color-presets/preset-11.webp',
+  ballDesign: 'ストレンジボール',
+  colors: {
+    'ベースカラー': '#00b979',
+    '上部ライン': '#242927',
+    '外枠': '#093a2a',
+    'TRAINER’s CARD文字色': '#000000',
+    'TRAINER’s CARDフチ色': '#e8fff5',
+    'ボールライン': '#000000',
+    'ボールラインの外フチ': '#e8fff5',
+    'ボールラインの内フチ': '#e8fff5'
+  }
+},
+{
+  id: 'preset-12',
+  group: 'テーマ',
+  name: 'アメジスト',
+  image: 'images/color-presets/preset-12.webp',
+  ballDesign: 'ダークボール',
+  colors: {
+    'ベースカラー': '#65447d',
+    '上部ライン': '#1f1726',
+    '外枠': '#221231',
+    'TRAINER’s CARD文字色': '#0d0b0e',
+    'TRAINER’s CARDフチ色': '#d29eff',
+    'ボールライン': '#0d0b0e',
+    'ボールラインの外フチ': '#d29eff',
+    'ボールラインの内フチ': '#b89ad2'
+  }
+},
+{
+  id: 'preset-13',
+  group: 'テーマ',
+  name: '黒金',
+  image: 'images/color-presets/preset-13.webp',
+  ballDesign: 'ゴージャスボール',
+  colors: {
+    'ベースカラー': '#332a1d',
+    '上部ライン': '#17140F',
+    '外枠': '#17140f',
+    'TRAINER’s CARD文字色': '#1f190f',
+    'TRAINER’s CARDフチ色': '#f5d778',
+    'ボールライン': '#f5d778',
+    'ボールラインの外フチ': '#1f190f',
+    'ボールラインの内フチ': '#1f190f'
+  }
+},
+{
+  id: 'preset-14',
+  group: 'テーマ',
+  name: '白銀',
+  image: 'images/color-presets/preset-14.webp',
+  ballDesign: 'ヘビーボール',
+  colors: {
+    'ベースカラー': '#C7CBCF',
+    '上部ライン': '#44484D',
+    '外枠': '#272B30',
+    'TRAINER’s CARD文字色': '#F7F8FA',
+    'TRAINER’s CARDフチ色': '#25282C',
+    'ボールライン': '#D8DDE2',
+    'ボールラインの外フチ': '#31363B',
+    'ボールラインの内フチ': '#8A9199'
+  }
+},
+{
+  id: 'preset-15',
+  group: 'テーマ',
+  name: 'アーバンスタイル',
+  image: 'images/color-presets/preset-15.webp',
+  ballDesign: 'プレミアボール',
+  colors: {
+    'ベースカラー': '#53636b',
+    '上部ライン': '#B86A4F',
+    '外枠': '#26383F',
+    'TRAINER’s CARD文字色': '#ffeabd',
+    'TRAINER’s CARDフチ色': '#26383f',
+    'ボールライン': '#ffffff',
+    'ボールラインの外フチ': '#26383F',
+    'ボールラインの内フチ': '#ff0000'
+  }
+},
+{
+  id: 'preset-16',
+  group: 'テーマ',
+  name: '木陰',
+  image: 'images/color-presets/preset-16.webp',
+  ballDesign: 'ネットボール',
+  colors: {
+    'ベースカラー': '#c38960',
+    '上部ライン': '#87ae65',
+    '外枠': '#3C2A20',
+    'TRAINER’s CARD文字色': '#f3e9d4',
+    'TRAINER’s CARDフチ色': '#342319',
+    'ボールライン': '#deffad',
+    'ボールラインの外フチ': '#342319',
+    'ボールラインの内フチ': '#342319'
+  }
+},
+{
+  id: 'preset-17',
+  group: 'テーマ',
+  name: 'ビーチサイド',
+  image: 'images/color-presets/preset-17.webp',
+  ballDesign: 'ダイブボール',
+  colors: {
+    'ベースカラー': '#E5C98F',
+    '上部ライン': '#72C7E7',
+    '外枠': '#24677A',
+    'TRAINER’s CARD文字色': '#FFF7DF',
+    'TRAINER’s CARDフチ色': '#24677A',
+    'ボールライン': '#FFF8E1',
+    'ボールラインの外フチ': '#24677A',
+    'ボールラインの内フチ': '#24677A'
+  }
+},
+{
+  id: 'preset-18',
+  group: 'テーマ',
+  name: 'ムーンライト',
+  image: 'images/color-presets/preset-18.webp',  
+  ballDesign: 'ムーンボール',
+  colors: {
+    'ベースカラー': '#171A35',
+    '上部ライン': '#292F62',
+    '外枠': '#090B20',
+    'TRAINER’s CARD文字色': '#ffe93e',
+    'TRAINER’s CARDフチ色': '#090b20',
+    'ボールライン': '#c7eeff',
+    'ボールラインの外フチ': '#090b20',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'preset-19',
+  group: 'テーマ',
+  name: 'ニケルダーク',
+  image: 'images/color-presets/preset-19.webp', 
+  ballDesign: 'レベルボール',
+  colors: {
+    'ベースカラー': '#5b5754',
+    '上部ライン': '#262626',
+    '外枠': '#262626',
+    'TRAINER’s CARD文字色': '#dd3a31',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#dd3a31',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'preset-20',
+  group: 'テーマ',
+  name: 'クリスタル',
+  image: 'images/color-presets/preset-20.webp',   
+  ballDesign: 'クリスタルボール',
+  colors: {
+    'ベースカラー': '#aed4f9',
+    '上部ライン': '#A6DDF0',
+    '外枠': '#344C78',
+    'TRAINER’s CARD文字色': '#F3FDFF',
+    'TRAINER’s CARDフチ色': '#3D4B71',
+    'ボールライン': '#D8F7FF',
+    'ボールラインの外フチ': '#4A668E',
+    'ボールラインの内フチ': '#4a668e'
+  }
+},
+{
+  id: 'preset-21',
+  group: 'テーマ',
+  name: 'モーター',
+  image: 'images/color-presets/preset-21.webp',   
+  ballDesign: 'スピードボール',
+  colors: {
+    'ベースカラー': '#faa158',
+    '上部ライン': '#841911',
+    '外枠': '#77160e',
+    'TRAINER’s CARD文字色': '#2a262d',
+    'TRAINER’s CARDフチ色': '#f8d981',
+    'ボールライン': '#2a262d',
+    'ボールラインの外フチ': '#f8d981',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'preset-22',
+  group: 'テーマ',
+  name: 'ドリーム',
+  image: 'images/color-presets/preset-22.webp',     
+  ballDesign: 'ドリームボール',
+  colors: {
+    'ベースカラー': '#E7C8F2',
+    '上部ライン': '#F6AFCB',
+    '外枠': '#A77ABF',
+    'TRAINER’s CARD文字色': '#FFF8F2',
+    'TRAINER’s CARDフチ色': '#73558D',
+    'ボールライン': '#B6F1E3',
+    'ボールラインの外フチ': '#73558D',
+    'ボールラインの内フチ': '#52a7a2'
+  }
+},
+{
+  id: 'preset-23',
+  group: 'テーマ',
+  name: 'クイックネオン',
+  image: 'images/color-presets/preset-23.webp',     
+  ballDesign: 'クイックボール',
+  colors: {
+    'ベースカラー': '#1675F5',
+    '上部ライン': '#FFD900',
+    '外枠': '#0A3B9C',
+    'TRAINER’s CARD文字色': '#ffffff',
+    'TRAINER’s CARDフチ色': '#008ee6',
+    'ボールライン': '#ffffff',
+    'ボールラインの外フチ': '#008ee6',
+    'ボールラインの内フチ': '#004f80'
+  }
+},
+{
+  id: 'basic-01',
+  name: '黒',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-01.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#4C4C4C',
+    '上部ライン': '#262626',
+    '外枠': '#262626',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-02',
+  name: '白',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-02.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#E1E1E1',
+    '上部ライン': '#8C8C8C',
+    '外枠': '#595959',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-03',
+  name: '赤',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-03.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#F55656',
+    '上部ライン': '#A60000',
+    '外枠': '#801919',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-04',
+  name: '緑',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-04.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#34D141',
+    '上部ライン': '#356139',
+    '外枠': '#2D512F',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-05',
+  name: '青',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-05.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#5975FF',
+    '上部ライン': '#394580',
+    '外枠': '#2D3766',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-06',
+  name: '水色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-06.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#9ADCF2',
+    '上部ライン': '#30C2F3',
+    '外枠': '#23728C',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-07',
+  name: '黄色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-07.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#D9C915',
+    '上部ライン': '#998F26',
+    '外枠': '#595423',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-08',
+  name: '紫色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-08.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#AA79DC',
+    '上部ライン': '#563973',
+    '外枠': '#492E66',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-09',
+  name: 'ピンク色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-09.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#F39EED',
+    '上部ライン': '#E668DD',
+    '外枠': '#C54FBC',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-10',
+  name: 'オレンジ色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-10.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#F37730',
+    '上部ライン': '#8C5231',
+    '外枠': '#66381E',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-11',
+  name: 'パステル赤',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-11.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#FFA8A8',
+    '上部ライン': '#CC7A7A',
+    '外枠': '#D98D8D',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-12',
+  name: 'パステル緑',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-12.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#A8FFA8',
+    '上部ライン': '#7ED97E',
+    '外枠': '#62B362',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-13',
+  name: 'パステル青',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-13.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#A8A8FF',
+    '上部ライン': '#7A7ACC',
+    '外枠': '#6262B3',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-14',
+  name: 'パステル水色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-14.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#A8FFFF',
+    '上部ライン': '#6CC5C5',
+    '外枠': '#53A6A6',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-15',
+  name: 'パステル黄色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-15.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#ebeb47',
+    '上部ライン': '#CCCC28',
+    '外枠': '#9E9E3E',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-16',
+  name: 'パステル紫色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-16.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#D3A8FF',
+    '上部ライン': '#AA79DC',
+    '外枠': '#8A62B3',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-17',
+  name: 'パステルピンク色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-17.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#FFA8D3',
+    '上部ライン': '#E67EB1',
+    '外枠': '#E667A6',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-18',
+  name: 'パステルオレンジ色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-18.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#FFD3A8',
+    '上部ライン': '#D9A471',
+    '外枠': '#B3875D',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-19',
+  name: 'くすみ赤',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-19.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#D3A6A1',
+    '上部ライン': '#A6716C',
+    '外枠': '#87534D',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-20',
+  name: 'くすみ緑',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-20.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#A1D0B6',
+    '上部ライン': '#538067',
+    '外枠': '#3D664F',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-21',
+  name: 'くすみ青',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-21.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#A9BAD0',
+    '上部ライン': '#6B8399',
+    '外枠': '#4C6780',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-22',
+  name: 'くすみ緑青',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-22.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#7A9A9E',
+    '上部ライン': '#4A6E73',
+    '外枠': '#396368',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-23',
+  name: 'くすみ黄',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-23.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#E6DAAD',
+    '上部ライン': '#E6C039',
+    '外枠': '#A68C31',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-24',
+  name: 'くすみ紫',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-24.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#A79BB7',
+    '上部ライン': '#837399',
+    '外枠': '#5C4C73',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-25',
+  name: 'くすみオレンジ',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-25.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#FFB347',
+    '上部ライン': '#C7872B',
+    '外枠': '#805313',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+{
+  id: 'basic-26',
+  name: 'カフェ色',
+  group: 'ベーシック',
+  image: 'images/color-presets/basic-color/basic-26.webp',
+  ballDesign: 'モンスターボール',
+  colors: {
+    'ベースカラー': '#D9BB7F',
+    '上部ライン': '#8B6240',
+    '外枠': '#573D28',
+    'TRAINER’s CARD文字色': '#FFFFFF',
+    'TRAINER’s CARDフチ色': '#000000',
+    'ボールライン': '#FFFFFF',
+    'ボールラインの外フチ': '#000000',
+    'ボールラインの内フチ': '#000000'
+  }
+},
+  ];
+
+  const layer12 = layers.find(layer => layer.mainDiff);
+  const mainDiffButtons = new Map();
+
+  function clearActivePreset() {
+    document.querySelectorAll('.preset-card.active').forEach(card => {
+      card.classList.remove('active');
+    });
+  }
+
+  function applyColorPreset(preset) {
+    if (preset.ballDesign) {
+      const ballOption = diff12.find(option => option.name === preset.ballDesign);
+      if (ballOption && layer12) {
+        layer12.src = ballOption.src;
+        mainDiffButtons.forEach((button, name) => {
+          button.classList.toggle('active', name === ballOption.name);
+        });
+      } else {
+        console.error(`プリセット「${preset.name}」のボールデザインが見つかりません: ${preset.ballDesign}`);
+      }
+    }
+
+    Object.entries(preset.colors || {}).forEach(([layerName, color]) => {
+      const layer = layers.find(item => item.name === layerName);
+      if (layer && layer.colorable && /^#[0-9a-fA-F]{6}$/.test(color)) {
+        layer.color = color.toUpperCase();
+      }
+    });
+    colorUpdaters.forEach(fn => fn());
+    clearActivePreset();
+    const activeCard = document.querySelector(`.preset-card[data-preset-id="${preset.id}"]`);
+    if (activeCard) activeCard.classList.add('active');
+    render();
+  }
+
+  const basicPresetGrid = document.getElementById('basicPresetGrid');
+  const themePresetGrid = document.getElementById('themePresetGrid');
+  const presetEmpty = document.getElementById('presetEmpty');
+
+  colorPresets.forEach(preset => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'preset-card';
+    card.dataset.presetId = preset.id;
+    card.title = preset.name;
+
+    const img = document.createElement('img');
+    img.src = preset.image;
+    img.alt = preset.name;
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = 'images/color-presets/preset-01.webp';
+    };
+
+    const name = document.createElement('span');
+    name.className = 'preset-card-name';
+    name.textContent = preset.name;
+
+    card.appendChild(img);
+    card.appendChild(name);
+    card.onclick = () => applyColorPreset(preset);
+    (preset.group === 'ベーシック' ? basicPresetGrid : themePresetGrid).appendChild(card);
+  });
+
+  presetEmpty.style.display = colorPresets.length ? 'none' : 'block';
+
   function cancelEyedropper() {
     if (!activeEyedropper) return;
     activeEyedropper.btn.style.background = '#fff';
@@ -2230,6 +3278,7 @@
         const rgb = hslToRgb(v1, v2, v3);
         layer.color = rgbToHex(rgb.r, rgb.g, rgb.b);
       }
+      clearActivePreset();
       picker.value = layer.color;
       hexInp.value = layer.color;
       render();
@@ -2243,6 +3292,7 @@
       }
       if (/^[0-9a-fA-F]{6}$/.test(val)) {
         layer.color = '#' + val.toUpperCase();
+        clearActivePreset();
         syncInputsFromLayer();
         render();
       } else {
@@ -2267,12 +3317,14 @@
 
     picker.oninput = (e) => {
       layer.color = e.target.value.toUpperCase();
+      clearActivePreset();
       syncInputsFromLayer();
       render();
     };
 
     div.querySelector('.reset-color-btn').onclick = () => {
       layer.color = layer.defaultColor;
+      clearActivePreset();
       syncInputsFromLayer();
       render();
     };    
@@ -2311,19 +3363,21 @@
         l.color = l.defaultColor;
       }
     });
+    clearActivePreset();
     colorUpdaters.forEach(fn => fn());
     render();
   };
 
-  const layer12 = layers.find(l => l.mainDiff);
   diff12.forEach((opt, idx) => {
     const btn = document.createElement('button');
     btn.className = 'btn' + (idx === 0 ? ' active' : '');
     btn.textContent = opt.name;
+    mainDiffButtons.set(opt.name, btn);
     btn.onclick = () => {
       document.getElementById('mainDiffArea').querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       layer12.src = opt.src;
+      clearActivePreset();
       render();
     };
     document.getElementById('mainDiffArea').appendChild(btn);
