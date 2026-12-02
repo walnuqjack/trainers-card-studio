@@ -2297,6 +2297,26 @@
 
       // 4. pokemon_forms.csv（見た目だけのフォルム違いも含めてすべて構築）
       const speciesFormsMap = new Map();
+      const alcremieCreamNames = {
+        'vanilla-cream': 'ミルキィバニラ',
+        'caramel-swirl': 'キャラメルミックス',
+        'ruby-cream': 'ミルキィルビー',
+        'ruby-swirl': 'ルビーミックス',
+        'matcha-cream': 'ミルキィまっちゃ',
+        'lemon-cream': 'ミルキィレモン',
+        'salted-cream': 'ミルキィソルト',
+        'mint-cream': 'ミルキィミント',
+        'rainbow-swirl': 'トリプルミックス'
+      };
+      const alcremieSweetNames = {
+        'strawberry-sweet': 'いちご',
+        'love-sweet': 'ハート',
+        'berry-sweet': 'ベリー',
+        'clover-sweet': 'よつば',
+        'flower-sweet': 'おはな',
+        'star-sweet': 'スター',
+        'ribbon-sweet': 'リボン'
+      };
       formsText.split(/\r?\n/).slice(1).forEach(line => {
         if (!line) return;
         const parts = line.split(',');
@@ -2342,6 +2362,17 @@
         if (pMap.has(spriteKey)) return;
 
         let label = formIdToJpName.get(formId) || '';
+        if (speciesId === 869) {
+          const formKey = formIdentifier || identifier.replace(/^alcremie-/, '');
+          const sweetEntry = Object.entries(alcremieSweetNames).find(([suffix]) => formKey.endsWith(`-${suffix}`));
+          if (sweetEntry) {
+            const creamKey = formKey.slice(0, -(sweetEntry[0].length + 1));
+            const creamName = alcremieCreamNames[creamKey];
+            if (creamName) {
+              label = `${creamName}（${sweetEntry[1]}アメざいく）`;
+            }
+          }
+        }
         if (spriteKey === '172-spiky-eared') label = 'ギザみみ / Spiky-eared：by ericsebastianes';
         if (!label) {
           if (isDefaultForm && isDefaultPoke) {
