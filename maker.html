@@ -378,6 +378,20 @@
       display: block;
       margin: 0 auto 4px;
     }
+    .pokemon-mask-slot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 24px);
+      gap: 2px;
+    }
+    .pokemon-mask-slot-grid button {
+      min-width: 24px;
+      padding: 2px 4px;
+      font-size: 10px;
+    }
+    .pokemon-mask-slot-grid button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
 
     /* スマホ・タブレット画面（820px以下）のみカラーコード入力とスポイトを表示 */
     .mobile-color-tool { display: none; }
@@ -589,6 +603,7 @@
             <span>※プレビュー上のポケモンをドラッグで移動、青い角丸で拡大縮小できます</span>
             <button type="button" class="btn" id="resetAllPokemonBtn">6匹すべての位置・サイズをリセット</button>
           </div>
+          <div style="font-size:11px; color:#64748b; margin-bottom:10px;">PNG・JPEG・WebP（1枚5MBまで、最大1920×1080px）。ポケモンごとに表示枠を選べます。同じ枠は複数のポケモンで共有できません。</div>
           <div id="pokemonSelectArea" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;"></div>
         </div>
       </details>
@@ -604,10 +619,15 @@
           ※スマホでは複数のバッジを選択してこの項目を開いている間のみ、プレビューの上部固定が外れる場合があります（閉じると元に戻ります）
         </p>
         <div style="margin-top: 14px; border-top: 2px solid #eee; padding-top: 12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-size:13px;">
             <span>選択中（クリックで追加、←→で順番変更、×で削除）：</span>
-            <button class="btn" id="clearBadgesBtn">すべて解除</button>
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <label class="btn" for="customBadgeUpload">自作バッジを追加</label>
+              <input type="file" id="customBadgeUpload" accept="image/png,image/jpeg,image/webp" multiple style="display:none;">
+              <button class="btn" id="clearBadgesBtn">すべて解除</button>
+            </div>
           </div>
+          <div style="font-size:11px; color:#64748b; margin-bottom:8px;">PNG・JPEG・WebP（1枚2MBまで、最大1024×1024px）。元から用意されているバッジ画像は約210×210px（正方形）が目安です。</div>
           <div class="badge-slots" id="badgeSlotsArea"></div>
           <div class="badge-catalog" id="badgeCatalogArea"></div>
         </div>
@@ -835,14 +855,39 @@
   const maskBoundsCache = {};
   let currentTrainerMaskSrc = diff06[0].maskSrc;
   let chosenBadges = [];
+  let customImageSequence = 0;
   let chosenPokemons = [
-    { dex: 0, shiny: false, female: false, flip: false, offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, offsetX: 0, offsetY: 0, scale: 1.0 }
+    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [0], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [1], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [2], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [3], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [4], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [5], offsetX: 0, offsetY: 0, scale: 1.0 }
   ];
+  const pokemonMaskSlotUpdaters = [];
+
+  function isPokemonActive(pokemon) {
+    return Boolean(pokemon.dex || pokemon.customImage);
+  }
+
+  function getPokemonMaskSlots(pokemon, pokemonIndex) {
+    return Array.isArray(pokemon.maskSlots) && pokemon.maskSlots.length
+      ? pokemon.maskSlots
+      : [pokemonIndex];
+  }
+
+  function getUnavailablePokemonMaskSlots(pokemonIndex) {
+    const unavailable = new Set();
+    chosenPokemons.forEach((pokemon, index) => {
+      if (index === pokemonIndex || !isPokemonActive(pokemon)) return;
+      getPokemonMaskSlots(pokemon, index).forEach(slot => unavailable.add(slot));
+    });
+    return unavailable;
+  }
+
+  function refreshPokemonMaskSlotControls() {
+    pokemonMaskSlotUpdaters.forEach(update => update());
+  }
   let activeTarget = null; // 現在選択中の対象（{ type: 'trainer' } または { type: 'pokemon', index: 0〜5 }）
   let showGizmo = true;
   const trainer = { img: null, x: 2450, y: 1050, scale: 1.0, rotate: 0, brightness: 100, contrast: 100 };
@@ -936,7 +981,9 @@
 
   // Pokémon HOME公式GitHubのURL生成（数字ID・模様/色フォルム文字列キー・色違い・♀メス姿に完全対応）
   function getPokemonHomeUrl(poke) {
-    if (!poke || !poke.dex) return '';
+    if (!poke) return '';
+    if (poke.customImage) return poke.customImage;
+    if (!poke.dex) return '';
     const dexStr = String(poke.dex);
 
     if (dexStr === '172-spiky-eared') {
@@ -993,9 +1040,21 @@
     return bounds;
   }
 
+  function getPokemonMaskBounds(pokeMaskImgs, maskSlots) {
+    if (!maskSlots.length || maskSlots.some(index => !pokeMaskImgs[index])) return null;
+    const parts = maskSlots.map(index => getMaskBounds(pokeMaskImgs[index], pokemonMasks[index]));
+    const minX = Math.min(...parts.map(bounds => bounds.x));
+    const minY = Math.min(...parts.map(bounds => bounds.y));
+    const maxX = Math.max(...parts.map(bounds => bounds.x + bounds.w));
+    const maxY = Math.max(...parts.map(bounds => bounds.y + bounds.h));
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
+
   // ポケモンの現在位置とサイズ情報を計算するヘルパー関数
-  function getPokemonTransform(pokeImg, maskImg, maskKey, pokeState) {
-    const bounds = getMaskBounds(maskImg, maskKey);
+  function getPokemonTransform(pokeImg, pokeMaskImgs, pokeState, pokemonIndex) {
+    const maskSlots = getPokemonMaskSlots(pokeState, pokemonIndex);
+    const bounds = getPokemonMaskBounds(pokeMaskImgs, maskSlots);
+    if (!bounds) return null;
     const baseSize = Math.max(bounds.w, bounds.h) * 0.95;
     const baseScale = Math.min(baseSize / pokeImg.width, baseSize / pokeImg.height);
     const drawW = pokeImg.width * baseScale * pokeState.scale;
@@ -1012,32 +1071,55 @@
     c.height = 1914;
     return { canvas: c, ctx: c.getContext('2d'), lastKey: '' };
   });
+  const pokemonMaskScratchCanvas = document.createElement('canvas');
+  pokemonMaskScratchCanvas.width = 3033;
+  pokemonMaskScratchCanvas.height = 1914;
+  const pokemonMaskScratchCtx = pokemonMaskScratchCanvas.getContext('2d');
 
-  // ポケモン単体画像を拡大縮小・移動・左右反転した上で、08_a〜08_fの形でマスクする（変更時のみ再計算）
-  function createMaskedPokemon(pokeImg, maskImg, maskKey, pokeState, slotIndex) {
-    if (!pokeImg || !maskImg) return null;
+  function drawPokemonThroughMask(targetCtx, maskImg, pokeImg, transform, pokeState) {
+    targetCtx.globalCompositeOperation = 'source-over';
+    targetCtx.drawImage(maskImg, 0, 0, canvas.width, canvas.height);
+    targetCtx.globalCompositeOperation = 'source-in';
+    targetCtx.save();
+    targetCtx.translate(transform.centerX, transform.centerY);
+    targetCtx.rotate((pokeState.rotate * Math.PI) / 180);
+    if (pokeState.flip) targetCtx.scale(-1, 1);
+    targetCtx.drawImage(pokeImg, -transform.drawW / 2, -transform.drawH / 2, transform.drawW, transform.drawH);
+    targetCtx.restore();
+    targetCtx.globalCompositeOperation = 'source-over';
+  }
 
-    const stateKey = `${pokeImg.src}|${maskKey}|${pokeState.offsetX}|${pokeState.offsetY}|${pokeState.scale}|${pokeState.flip}`;
+  // ポケモン単体画像を選択された複数のマスク枠に描画する（変更時のみ再計算）
+  function createMaskedPokemon(pokeImg, pokeMaskImgs, pokeState, slotIndex) {
+    const maskSlots = getPokemonMaskSlots(pokeState, slotIndex);
+    if (!pokeImg || maskSlots.some(index => !pokeMaskImgs[index])) return null;
+
+    const imageKey = pokeState.customImageSequence || pokeImg.src;
+    const maskKey = maskSlots.map(index => pokemonMasks[index]).join('|');
+    const stateKey = `${imageKey}|${maskKey}|${pokeState.offsetX}|${pokeState.offsetY}|${pokeState.scale}|${pokeState.flip}|${pokeState.rotate}`;
     const slot = pokeSlotCanvases[slotIndex];
     if (slot && slot.lastKey === stateKey) {
       return slot.canvas;
     }
 
-    const { centerX, centerY, drawW, drawH } = getPokemonTransform(pokeImg, maskImg, maskKey, pokeState);
+    const transform = getPokemonTransform(pokeImg, pokeMaskImgs, pokeState, slotIndex);
+    if (!transform) return null;
     const targetCanvas = slot ? slot.canvas : document.createElement('canvas');
     const targetCtx = slot ? slot.ctx : targetCanvas.getContext('2d');
 
     targetCtx.globalCompositeOperation = 'source-over';
     targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
 
-    targetCtx.drawImage(maskImg, 0, 0, targetCanvas.width, targetCanvas.height);
-    targetCtx.globalCompositeOperation = 'source-in';
-
-    targetCtx.save();
-    targetCtx.translate(centerX, centerY);
-    if (pokeState.flip) targetCtx.scale(-1, 1);
-    targetCtx.drawImage(pokeImg, -drawW / 2, -drawH / 2, drawW, drawH);
-    targetCtx.restore();
+    if (maskSlots.length === 1) {
+      drawPokemonThroughMask(targetCtx, pokeMaskImgs[maskSlots[0]], pokeImg, transform, pokeState);
+    } else {
+      for (const maskSlot of maskSlots) {
+        pokemonMaskScratchCtx.globalCompositeOperation = 'source-over';
+        pokemonMaskScratchCtx.clearRect(0, 0, pokemonMaskScratchCanvas.width, pokemonMaskScratchCanvas.height);
+        drawPokemonThroughMask(pokemonMaskScratchCtx, pokeMaskImgs[maskSlot], pokeImg, transform, pokeState);
+        targetCtx.drawImage(pokemonMaskScratchCanvas, 0, 0);
+      }
+    }
 
     if (slot) slot.lastKey = stateKey;
     return targetCanvas;
@@ -1152,15 +1234,18 @@
     if (activeTarget.type === 'pokemon') {
       const idx = activeTarget.index;
       const pokeImg = pokeImgs[idx];
-      const maskImg = pokeMaskImgs[idx];
-      if (!pokeImg || !maskImg) return;
+      const pokeState = chosenPokemons[idx];
+      if (!pokeImg) return;
 
-      const { centerX, centerY, drawW, drawH } = getPokemonTransform(pokeImg, maskImg, pokemonMasks[idx], chosenPokemons[idx]);
+      const transform = getPokemonTransform(pokeImg, pokeMaskImgs, pokeState, idx);
+      if (!transform) return;
+      const { centerX, centerY, drawW, drawH } = transform;
       const hw = drawW / 2;
       const hh = drawH / 2;
 
       ctx.save();
       ctx.translate(centerX, centerY);
+      ctx.rotate((pokeState.rotate * Math.PI) / 180);
 
       ctx.strokeStyle = '#3b82f6';
       ctx.lineWidth = 5;
@@ -1191,7 +1276,8 @@
         loadImage(currentTrainerMaskSrc),
         Promise.all(chosenBadges.map(b => loadImage(b.src))),
         Promise.all(chosenPokemons.map(async (p) => {
-          if (!p.dex) return null;
+          if (!p.dex && !p.customImage) return null;
+          if (p.customImage) return loadImage(p.customImage);
           if (p.female) {
             const fImg = await loadImage(getPokemonHomeUrl(p));
             if (fImg) return fImg;
@@ -1206,11 +1292,11 @@
       maskImg = getOrFetchImage(currentTrainerMaskSrc);
       badgeImgs = chosenBadges.map(b => getOrFetchImage(b.src));
       pokeImgs = chosenPokemons.map(p => {
-        if (!p.dex) return null;
+        if (!p.dex && !p.customImage) return null;
         const primaryUrl = getPokemonHomeUrl(p);
         const img = getOrFetchImage(primaryUrl);
         if (img) return img;
-        if (p.female) {
+        if (p.female && !p.customImage) {
           return getOrFetchImage(getPokemonHomeUrl({ dex: p.dex, shiny: p.shiny, female: false }));
         }
         return null;
@@ -1225,7 +1311,7 @@
     layers.forEach((layer, i) => {
       if (layer.isPokemonLayer) {
         for (let p = 0; p < 6; p++) {
-          const maskedPoke = createMaskedPokemon(pokeImgs[p], pokeMaskImgs[p], pokemonMasks[p], chosenPokemons[p], p);
+          const maskedPoke = createMaskedPokemon(pokeImgs[p], pokeMaskImgs, chosenPokemons[p], p);
           if (maskedPoke) ctx.drawImage(maskedPoke, 0, 0);
         }
         return;
@@ -1440,18 +1526,22 @@
     // 1. 手持ちポケモン6匹の枠（または拡大縮小ハンドル）
     for (let p = 5; p >= 0; p--) {
       const pState = chosenPokemons.at(p);
-      if (!pState.dex) continue;
+      if (!pState.dex && !pState.customImage) continue;
       const pUrl = getPokemonHomeUrl(pState);
-      const baseUrl = getPokemonHomeUrl({ dex: pState.dex, shiny: pState.shiny, female: false });
+      const baseUrl = pState.customImage ? pUrl : getPokemonHomeUrl({ dex: pState.dex, shiny: pState.shiny, female: false });
       const pokeImg = cache[pUrl] || cache[baseUrl];
-      const maskImg = cache[pokemonMasks.at(p)];
-      if (!pokeImg || !maskImg) continue;
+      if (!pokeImg) continue;
 
-      const { centerX, centerY, drawW, drawH, bounds } = getPokemonTransform(pokeImg, maskImg, pokemonMasks.at(p), pState);
+      const transform = getPokemonTransform(pokeImg, pokemonMasks.map(src => cache[src]), pState, p);
+      if (!transform) continue;
+      const { centerX, centerY, drawW, drawH, bounds } = transform;
       const hw = drawW / 2;
       const hh = drawH / 2;
-      const lx = pos.x - centerX;
-      const ly = pos.y - centerY;
+      const angle = (pState.rotate * Math.PI) / 180;
+      const dx = pos.x - centerX;
+      const dy = pos.y - centerY;
+      const lx = dx * Math.cos(angle) + dy * Math.sin(angle);
+      const ly = -dx * Math.sin(angle) + dy * Math.cos(angle);
 
       if (activeTarget && activeTarget.type === 'pokemon' && activeTarget.index === p) {
         if ([[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].some(([cx, cy]) => Math.hypot(lx - cx, ly - cy) < hitRadius)) {
@@ -1515,7 +1605,7 @@
     // 3. すでにポケモン選択中なら、余白（トラックパッド領域）をドラッグして移動できるようにする
     if (activeTarget && activeTarget.type === 'pokemon') {
       const pState = chosenPokemons.at(activeTarget.index);
-      if (pState && pState.dex) {
+      if (pState && (pState.dex || pState.customImage)) {
         isRemoteTrackpadDrag = true;
         dragMode = 'poke-move';
         startMouse = pos;
@@ -1548,11 +1638,14 @@
     } else if (dragMode === 'poke-scale' && activeTarget?.type === 'pokemon') {
       const pState = chosenPokemons.at(activeTarget.index);
       const pUrl = getPokemonHomeUrl(pState);
-      const baseUrl = getPokemonHomeUrl({ dex: pState.dex, shiny: pState.shiny, female: false });
+      const baseUrl = pState.customImage ? pUrl : getPokemonHomeUrl({ dex: pState.dex, shiny: pState.shiny, female: false });
       const pokeImg = cache[pUrl] || cache[baseUrl];
-      const maskImg = cache[pokemonMasks.at(activeTarget.index)];
-      if (pokeImg && maskImg) {
-        const bounds = getMaskBounds(maskImg, pokemonMasks.at(activeTarget.index));
+      const pokeMaskImgs = pokemonMasks.map(src => cache[src]);
+      const transform = pokeImg
+        ? getPokemonTransform(pokeImg, pokeMaskImgs, pState, activeTarget.index)
+        : null;
+      if (transform) {
+        const { bounds } = transform;
         const centerX = bounds.x + bounds.w / 2 + pState.offsetX;
         const centerY = bounds.y + bounds.h / 2 + pState.offsetY;
         const currentDist = Math.hypot(pos.x - centerX, pos.y - centerY);
@@ -1854,8 +1947,13 @@
 
       box.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-          <span style="font-weight:bold;">${i + 1}匹目</span>
           <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-weight:bold;">${i + 1}匹目</span>
+            <label class="btn" for="customPokemonUpload${i}" style="font-size:10px; padding:3px 6px; color:#64748b; border-color:#e2e8f0; background:#f8fafc;">ファイルを選択</label>
+            <button type="button" class="reset-poke-btn" style="padding:3px 5px; font-size:10px; border:1px solid #ccc; background:#fff; border-radius:4px; cursor:pointer;" title="位置・サイズ・角度を初期状態に戻す">↺</button>
+            <button type="button" class="clear-poke-btn" style="padding:3px 5px; font-size:10px; border:1px solid #ccc; background:#fff; border-radius:4px; cursor:pointer;">選択解除</button>
+          </div>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
             <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
               <input type="checkbox" class="shiny-chk">✨色違い
             </label>
@@ -1865,12 +1963,28 @@
             <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
               <input type="checkbox" class="flip-chk">↔反転
             </label>
-            <button type="button" class="reset-poke-btn" style="padding:2px 6px; font-size:11px; border:1px solid #ccc; background:#fff; border-radius:4px; cursor:pointer;" title="位置とサイズを初期値に戻す">↺</button>
+            <button type="button" class="rotate-poke-btn" style="padding:2px 6px; font-size:11px; border:1px solid #ccc; background:#fff; border-radius:4px; cursor:pointer;" title="時計回りに45°回転">↻45°</button>
           </div>
         </div>
         <div style="display:flex; gap:4px;">
           <input type="text" class="search-inp" placeholder="名前や番号で絞り込み" style="width:45%; padding:4px 6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
           <select class="poke-sel" style="width:55%; padding:4px 6px; border:1px solid #ccc; border-radius:4px; font-size:12px;"></select>
+        </div>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+          <input type="file" id="customPokemonUpload${i}" class="custom-poke-upload" accept="image/png,image/jpeg,image/webp" style="display:none;">
+          <span class="custom-poke-image-name" style="font-size:11px; color:#475569; overflow:hidden; text-overflow:ellipsis;"></span>
+          <button type="button" class="clear-custom-poke-btn btn" hidden>画像解除</button>
+        </div>
+        <div class="pokemon-mask-slot-row" style="display:none; align-items:center; gap:5px;">
+          <span style="font-size:11px; color:#475569;">表示枠：</span>
+          <div class="pokemon-mask-slot-grid">
+            <button type="button" class="btn pokemon-mask-slot-btn" data-mask-slot="0" aria-label="1枠目" aria-pressed="false">1</button>
+            <button type="button" class="btn pokemon-mask-slot-btn" data-mask-slot="1" aria-label="2枠目" aria-pressed="false">2</button>
+            <button type="button" class="btn pokemon-mask-slot-btn" data-mask-slot="2" aria-label="3枠目" aria-pressed="false">3</button>
+            <button type="button" class="btn pokemon-mask-slot-btn" data-mask-slot="3" aria-label="4枠目" aria-pressed="false">4</button>
+            <button type="button" class="btn pokemon-mask-slot-btn" data-mask-slot="4" aria-label="5枠目" aria-pressed="false">5</button>
+            <button type="button" class="btn pokemon-mask-slot-btn" data-mask-slot="5" aria-label="6枠目" aria-pressed="false">6</button>
+          </div>
         </div>
         <div class="form-row" style="display:none; align-items:center; gap:4px;">
           <span style="font-size:11px; color:#475569; white-space:nowrap;">姿・フォルム：</span>
@@ -1885,7 +1999,78 @@
       const shinyCheck = box.querySelector('.shiny-chk');
       const femaleCheck = box.querySelector('.female-chk');
       const flipCheck = box.querySelector('.flip-chk');
+      const rotateBtn = box.querySelector('.rotate-poke-btn');
       const resetBtn = box.querySelector('.reset-poke-btn');
+      const clearBtn = box.querySelector('.clear-poke-btn');
+      const customImageInput = box.querySelector('.custom-poke-upload');
+      const customImageName = box.querySelector('.custom-poke-image-name');
+      const clearCustomImageBtn = box.querySelector('.clear-custom-poke-btn');
+      const maskSlotRow = box.querySelector('.pokemon-mask-slot-row');
+      const maskSlotButtons = Array.from(box.querySelectorAll('.pokemon-mask-slot-btn'));
+      let customImageReadId = 0;
+
+      function updateCustomImageControls() {
+        const poke = chosenPokemons.at(i);
+        const hasCustomImage = Boolean(poke.customImage);
+        customImageName.textContent = hasCustomImage ? `使用中：${poke.customImageName}` : '';
+        clearCustomImageBtn.hidden = !hasCustomImage;
+        shinyCheck.disabled = hasCustomImage;
+        femaleCheck.disabled = hasCustomImage;
+      }
+
+      function clearCustomImage() {
+        customImageReadId++;
+        const poke = chosenPokemons.at(i);
+        poke.customImage = '';
+        poke.customImageName = '';
+        poke.customImageSequence = 0;
+        customImageInput.value = '';
+        updateCustomImageControls();
+      }
+
+      function updateMaskSlotControls() {
+        const poke = chosenPokemons.at(i);
+        const isActive = isPokemonActive(poke);
+        const selectedSlots = new Set(getPokemonMaskSlots(poke, i));
+        const unavailableSlots = getUnavailablePokemonMaskSlots(i);
+        maskSlotRow.style.display = isActive ? 'flex' : 'none';
+        maskSlotButtons.forEach(button => {
+          const maskSlot = Number(button.dataset.maskSlot);
+          const selected = selectedSlots.has(maskSlot);
+          button.classList.toggle('active', selected);
+          button.setAttribute('aria-pressed', String(selected));
+          button.disabled = !selected && unavailableSlots.has(maskSlot);
+          button.title = button.disabled ? 'ほかのポケモンが使用中です' : `${maskSlot + 1}枠目`;
+        });
+      }
+
+      function canActivatePokemon() {
+        return isPokemonActive(chosenPokemons.at(i)) || !getUnavailablePokemonMaskSlots(i).has(i);
+      }
+
+      pokemonMaskSlotUpdaters.push(updateMaskSlotControls);
+      updateMaskSlotControls();
+
+      maskSlotButtons.forEach(button => {
+        button.onclick = () => {
+          const poke = chosenPokemons.at(i);
+          if (!isPokemonActive(poke)) return;
+          const maskSlot = Number(button.dataset.maskSlot);
+          const selectedSlots = getPokemonMaskSlots(poke, i);
+          if (selectedSlots.includes(maskSlot)) {
+            if (selectedSlots.length === 1) {
+              alert('表示枠は最低1つ選択してください');
+              return;
+            }
+            poke.maskSlots = selectedSlots.filter(slot => slot !== maskSlot);
+          } else {
+            if (getUnavailablePokemonMaskSlots(i).has(maskSlot)) return;
+            poke.maskSlots = [...selectedSlots, maskSlot].sort((a, b) => a - b);
+          }
+          refreshPokemonMaskSlotControls();
+          render();
+        };
+      });
 
       function updateFormDropdown(speciesId) {
         const entry = allPokemon.find(p => p.speciesId === speciesId);
@@ -1931,12 +2116,19 @@
       searchInp.oninput = () => {
         updateSelectOptions();
         if (select.options.length === 2) {
+          if (!canActivatePokemon()) {
+            alert('この枠はほかのポケモンが使用中です。先に表示枠を変更してください。');
+            return;
+          }
           select.selectedIndex = 1;
           const spId = parseInt(select.value, 10) || 0;
           const entry = allPokemon.find(p => p.speciesId === spId);
+          clearCustomImage();
           chosenPokemons.at(i).dex = entry ? entry.forms.at(0).id : 0;
+          if (!spId) chosenPokemons.at(i).maskSlots = [i];
           updateFormDropdown(spId);
           activeTarget = { type: 'pokemon', index: i };
+          refreshPokemonMaskSlotControls();
           render();
         }
       };
@@ -1944,9 +2136,16 @@
       select.onchange = () => {
         const spId = parseInt(select.value, 10) || 0;
         const entry = allPokemon.find(p => p.speciesId === spId);
+        if (spId && !canActivatePokemon()) {
+          updateSelectOptions();
+          alert('この枠はほかのポケモンが使用中です。先に表示枠を変更してください。');
+          return;
+        }
+        clearCustomImage();
         chosenPokemons.at(i).dex = entry ? entry.forms.at(0).id : 0;
         updateFormDropdown(spId);
         activeTarget = spId ? { type: 'pokemon', index: i } : null;
+        refreshPokemonMaskSlotControls();
         render();
       };
 
@@ -1959,10 +2158,69 @@
       shinyCheck.onchange = () => { chosenPokemons.at(i).shiny = shinyCheck.checked; render(); };
       femaleCheck.onchange = () => { chosenPokemons.at(i).female = femaleCheck.checked; render(); };
       flipCheck.onchange = () => { chosenPokemons.at(i).flip = flipCheck.checked; render(); };
+      rotateBtn.onclick = () => {
+        const poke = chosenPokemons.at(i);
+        poke.rotate = (poke.rotate + 45) % 360;
+        render();
+      };
       resetBtn.onclick = () => {
-        chosenPokemons.at(i).offsetX = 0;
-        chosenPokemons.at(i).offsetY = 0;
-        chosenPokemons.at(i).scale = 1.0;
+        const poke = chosenPokemons.at(i);
+        poke.offsetX = 0;
+        poke.offsetY = 0;
+        poke.scale = 1.0;
+        poke.rotate = 0;
+        render();
+      };
+      customImageInput.onchange = async () => {
+        const file = customImageInput.files[0];
+        customImageInput.value = '';
+        if (!file) return;
+        if (!canActivatePokemon()) {
+          alert('この枠はほかのポケモンが使用中です。先に表示枠を変更してください。');
+          return;
+        }
+        const readId = ++customImageReadId;
+        try {
+          const src = await readCustomImage(file, 5 * 1024 * 1024, 1920, 1080);
+          if (readId !== customImageReadId) return;
+          if (!canActivatePokemon()) {
+            alert('この枠はほかのポケモンが使用中です。先に表示枠を変更してください。');
+            return;
+          }
+          const poke = chosenPokemons.at(i);
+          poke.dex = 0;
+          poke.customImage = src;
+          poke.customImageName = file.name;
+          poke.customImageSequence = ++customImageSequence;
+          poke.shiny = false;
+          poke.female = false;
+          shinyCheck.checked = false;
+          femaleCheck.checked = false;
+          select.value = '0';
+          updateFormDropdown(0);
+          updateCustomImageControls();
+          activeTarget = { type: 'pokemon', index: i };
+          refreshPokemonMaskSlotControls();
+          render();
+        } catch (error) {
+          if (readId === customImageReadId) alert(`${file.name}を追加できませんでした: ${error.message}`);
+        }
+      };
+      clearCustomImageBtn.onclick = () => {
+        clearCustomImage();
+        chosenPokemons.at(i).maskSlots = [i];
+        if (activeTarget?.type === 'pokemon' && activeTarget.index === i) activeTarget = null;
+        refreshPokemonMaskSlotControls();
+        render();
+      };
+      clearBtn.onclick = () => {
+        chosenPokemons.at(i).dex = 0;
+        clearCustomImage();
+        chosenPokemons.at(i).maskSlots = [i];
+        select.value = '0';
+        updateFormDropdown(0);
+        if (activeTarget?.type === 'pokemon' && activeTarget.index === i) activeTarget = null;
+        refreshPokemonMaskSlotControls();
         render();
       };
 
@@ -2135,47 +2393,49 @@
     slotUpdaters.forEach(fn => fn());
   }
 
-  function updateBadgeUI() {
-    const slotsArea = document.getElementById('badgeSlotsArea');
-    slotsArea.innerHTML = '';
-    for (let i = 0; i < 8; i++) {
-      const b = chosenBadges[i];
-      const slot = document.createElement('div');
-      slot.className = 'badge-slot';
-      if (b) {
-        slot.innerHTML = `
-          <div>${i + 1}枠目</div>
-          <img src="${b.src}" alt="">
-          <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${b.name}</div>
-          <div class="badge-slot-btns">
-            <button data-act="left" ${i === 0 ? 'disabled' : ''}>←</button>
-            <button data-act="right" ${i === chosenBadges.length - 1 ? 'disabled' : ''}>→</button>
-            <button data-act="del" style="color:#d00;">×</button>
-          </div>
-        `;
-        slot.querySelector('[data-act="left"]').onclick = () => {
-          [chosenBadges[i], chosenBadges[i - 1]] = [chosenBadges[i - 1], chosenBadges[i]];
-          updateBadgeUI(); render();
-        };
-        slot.querySelector('[data-act="right"]').onclick = () => {
-          [chosenBadges[i], chosenBadges[i + 1]] = [chosenBadges[i + 1], chosenBadges[i]];
-          updateBadgeUI(); render();
-        };
-        slot.querySelector('[data-act="del"]').onclick = () => {
-          chosenBadges.splice(i, 1);
-          updateBadgeUI(); render();
-        };
-      } else {
-        slot.innerHTML = `<div>${i + 1}枠目</div><div style="height:64px; display:grid; place-items:center; color:#aaa;">空き</div>`;
-      }
-      slotsArea.appendChild(slot);
+  const allowedCustomImageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+  function readCustomImage(file, maxFileSize = 2 * 1024 * 1024, maxWidth = 1024, maxHeight = 1024) {
+    if (!allowedCustomImageTypes.has(file.type)) {
+      return Promise.reject(new Error('PNG・JPEG・WebPのみ対応しています'));
     }
+    if (file.size > maxFileSize) {
+      return Promise.reject(new Error(`ファイルサイズが${maxFileSize / (1024 * 1024)}MBを超えています`));
+    }
+
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('ファイルを読み込めませんでした'));
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') {
+          reject(new Error('画像データを読み込めませんでした'));
+          return;
+        }
+        const image = new Image();
+        image.onerror = () => reject(new Error('画像を読み込めませんでした'));
+        image.onload = () => {
+          if (image.width > maxWidth || image.height > maxHeight) {
+            reject(new Error(`画像サイズが${maxWidth}×${maxHeight}pxを超えています`));
+            return;
+          }
+          cache[reader.result] = image;
+          resolve(reader.result);
+        };
+        image.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
-  badgeList.forEach(badge => {
+  function addBadgeCatalogItem(badge) {
     const item = document.createElement('div');
     item.className = 'badge-item';
-    item.innerHTML = `<img src="${badge.src}" alt=""><div>${badge.name}</div>`;
+    const img = document.createElement('img');
+    img.src = badge.src;
+    img.alt = '';
+    const name = document.createElement('div');
+    name.textContent = badge.name;
+    item.append(img, name);
     item.onclick = () => {
       if (chosenBadges.length >= 8) {
         alert('バッジは最大8個まで選択できます');
@@ -2186,7 +2446,85 @@
       render();
     };
     document.getElementById('badgeCatalogArea').appendChild(item);
-  });
+  }
+
+  function updateBadgeUI() {
+    const slotsArea = document.getElementById('badgeSlotsArea');
+    slotsArea.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const b = chosenBadges[i];
+      const slot = document.createElement('div');
+      slot.className = 'badge-slot';
+      if (b) {
+        const title = document.createElement('div');
+        title.textContent = `${i + 1}枠目`;
+        const img = document.createElement('img');
+        img.src = b.src;
+        img.alt = b.name;
+        const name = document.createElement('div');
+        name.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+        name.textContent = b.name;
+        const buttons = document.createElement('div');
+        buttons.className = 'badge-slot-btns';
+        const leftBtn = document.createElement('button');
+        leftBtn.textContent = '←';
+        leftBtn.disabled = i === 0;
+        const rightBtn = document.createElement('button');
+        rightBtn.textContent = '→';
+        rightBtn.disabled = i === chosenBadges.length - 1;
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '×';
+        delBtn.style.color = '#d00';
+        buttons.append(leftBtn, rightBtn, delBtn);
+        slot.append(title, img, name, buttons);
+        leftBtn.onclick = () => {
+          [chosenBadges[i], chosenBadges[i - 1]] = [chosenBadges[i - 1], chosenBadges[i]];
+          updateBadgeUI(); render();
+        };
+        rightBtn.onclick = () => {
+          [chosenBadges[i], chosenBadges[i + 1]] = [chosenBadges[i + 1], chosenBadges[i]];
+          updateBadgeUI(); render();
+        };
+        delBtn.onclick = () => {
+          chosenBadges.splice(i, 1);
+          updateBadgeUI(); render();
+        };
+      } else {
+        const title = document.createElement('div');
+        title.textContent = `${i + 1}枠目`;
+        const empty = document.createElement('div');
+        empty.style.cssText = 'height:64px; display:grid; place-items:center; color:#aaa;';
+        empty.textContent = '空き';
+        slot.append(title, empty);
+      }
+      slotsArea.appendChild(slot);
+    }
+  }
+
+  badgeList.forEach(addBadgeCatalogItem);
+
+  document.getElementById('customBadgeUpload').onchange = async (e) => {
+    const input = e.target;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    const errors = [];
+
+    for (const file of files) {
+      try {
+        const src = await readCustomImage(file);
+        const name = file.name.replace(/\.[^.]+$/, '') || '自作バッジ';
+        const badge = { name, src, width: 210, height: 210 };
+        badgeList.push(badge);
+        addBadgeCatalogItem(badge);
+      } catch (error) {
+        errors.push(`${file.name}（${error.message}）`);
+      }
+    }
+
+    if (errors.length) {
+      alert(`次の画像を追加できませんでした:\n${errors.join('\n')}`);
+    }
+  };
 
   document.getElementById('clearBadgesBtn').onclick = () => {
     chosenBadges = [];
@@ -3425,7 +3763,7 @@
     // プロフィール・手持ち（色違い・姿違い含む）・デザイン設定のいずれかが変わっていれば別カードとしてカウント
     const signature = JSON.stringify({
       text: cardText,
-      pokes: chosenPokemons.map(p => [p.dex, p.form, p.shiny, p.female]),
+      pokes: chosenPokemons.map(p => [p.dex, p.form, p.shiny, p.female, p.rotate, p.maskSlots, p.customImageSequence || 0]),
       colors: layers.filter(l => l.colorable).map(l => l.color)
     });
     if (sessionStorage.getItem('tcs_last_sig') === signature) return;
