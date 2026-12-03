@@ -392,6 +392,44 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
+    .pokemon-select-box {
+      padding: 6px;
+      container-type: inline-size;
+    }
+    .pokemon-slot-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pokemon-slot-toolbar > * { flex: 0 0 auto; }
+    .pokemon-slot-title { font-size: 13px; font-weight: bold; }
+    .pokemon-slot-upload { padding: 3px 5px; font-size: 12px; }
+    .pokemon-slot-action {
+      padding: 2px 5px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pokemon-slot-flip {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pokemon-slot-flip input { margin: 0; }
+    @container (max-width: 320px) {
+      .pokemon-select-box { padding: 2px; }
+      .pokemon-slot-toolbar { gap: 0; }
+      .pokemon-slot-title { font-size: 10.5px; }
+      .pokemon-slot-upload { padding: 2px; font-size: 10.5px; }
+      .pokemon-slot-action { padding: 2px; font-size: 10.5px; }
+      .pokemon-slot-flip { gap: 0; font-size: 10.5px; }
+    }
 
     /* スマホ・タブレット画面（820px以下）のみカラーコード入力とスポイトを表示 */
     .mobile-color-tool { display: none; }
@@ -856,13 +894,18 @@
   let currentTrainerMaskSrc = diff06[0].maskSrc;
   let chosenBadges = [];
   let customImageSequence = 0;
+  const pokemonAlphaImages = Array.from({ length: 6 }, (_, index) => `images/alpha-${String(index + 1).padStart(2, '0')}.png`);
+  const pokemonGenderImages = {
+    male: Array.from({ length: 6 }, (_, index) => `images/♂-${String(index + 1).padStart(2, '0')}.png`),
+    female: Array.from({ length: 6 }, (_, index) => `images/♀-${String(index + 1).padStart(2, '0')}.png`)
+  };
   let chosenPokemons = [
-    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [0], offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [1], offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [2], offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [3], offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [4], offsetX: 0, offsetY: 0, scale: 1.0 },
-    { dex: 0, shiny: false, female: false, flip: false, rotate: 0, maskSlots: [5], offsetX: 0, offsetY: 0, scale: 1.0 }
+    { dex: 0, shiny: false, female: false, showGender: false, alpha: false, flip: false, rotate: 0, maskSlots: [0], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, showGender: false, alpha: false, flip: false, rotate: 0, maskSlots: [1], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, showGender: false, alpha: false, flip: false, rotate: 0, maskSlots: [2], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, showGender: false, alpha: false, flip: false, rotate: 0, maskSlots: [3], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, showGender: false, alpha: false, flip: false, rotate: 0, maskSlots: [4], offsetX: 0, offsetY: 0, scale: 1.0 },
+    { dex: 0, shiny: false, female: false, showGender: false, alpha: false, flip: false, rotate: 0, maskSlots: [5], offsetX: 0, offsetY: 0, scale: 1.0 }
   ];
   const pokemonMaskSlotUpdaters = [];
 
@@ -1268,10 +1311,10 @@
   }
 
   async function render(waitAll = false) {
-    let imgs, maskImg, badgeImgs, pokeImgs, pokeMaskImgs;
+    let imgs, maskImg, badgeImgs, pokeImgs, pokeMaskImgs, pokemonMarkImgs;
 
     if (waitAll) {
-      [imgs, maskImg, badgeImgs, pokeImgs, pokeMaskImgs] = await Promise.all([
+      [imgs, maskImg, badgeImgs, pokeImgs, pokeMaskImgs, pokemonMarkImgs] = await Promise.all([
         Promise.all(layers.map(l => loadImage(l.src))),
         loadImage(currentTrainerMaskSrc),
         Promise.all(chosenBadges.map(b => loadImage(b.src))),
@@ -1285,7 +1328,18 @@
           }
           return loadImage(getPokemonHomeUrl(p));
         })),
-        Promise.all(pokemonMasks.map(src => loadImage(src)))
+        Promise.all(pokemonMasks.map(src => loadImage(src))),
+        Promise.all(chosenPokemons.map((pokemon, index) => {
+          if (!isPokemonActive(pokemon)) return Promise.resolve([null, null]);
+          const alphaSrc = pokemon.alpha ? pokemonAlphaImages[index] : '';
+          const genderSrc = pokemon.showGender
+            ? pokemonGenderImages[pokemon.female ? 'female' : 'male'][index]
+            : '';
+          return Promise.all([
+            alphaSrc ? loadImage(alphaSrc) : null,
+            genderSrc ? loadImage(genderSrc) : null
+          ]);
+        }))
       ]);
     } else {
       imgs = layers.map(l => getOrFetchImage(l.src));
@@ -1302,6 +1356,14 @@
         return null;
       });
       pokeMaskImgs = pokemonMasks.map(src => getOrFetchImage(src));
+      pokemonMarkImgs = chosenPokemons.map((pokemon, index) => {
+        if (!isPokemonActive(pokemon)) return [null, null];
+        const alphaSrc = pokemon.alpha ? pokemonAlphaImages[index] : '';
+        const genderSrc = pokemon.showGender
+          ? pokemonGenderImages[pokemon.female ? 'female' : 'male'][index]
+          : '';
+        return [getOrFetchImage(alphaSrc), getOrFetchImage(genderSrc)];
+      });
     }
 
 
@@ -1323,6 +1385,11 @@
       } else {
         ctx.drawImage(imgs[i], 0, 0, canvas.width, canvas.height);
       }
+    });
+
+    pokemonMarkImgs.forEach(([alphaImg, genderImg]) => {
+      if (alphaImg) ctx.drawImage(alphaImg, 0, 0);
+      if (genderImg) ctx.drawImage(genderImg, 0, 0);
     });
 
     // 2. ジムバッジ・勲章を描画
@@ -1944,27 +2011,32 @@
       box.style.flexDirection = 'column';
       box.style.alignItems = 'stretch';
       box.style.gap = '6px';
+      box.classList.add('pokemon-select-box');
 
       box.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-weight:bold;">${i + 1}匹目</span>
-            <label class="btn" for="customPokemonUpload${i}" style="font-size:10px; padding:3px 6px; color:#64748b; border-color:#e2e8f0; background:#f8fafc;">ファイルを選択</label>
-            <button type="button" class="reset-poke-btn" style="padding:3px 5px; font-size:10px; border:1px solid #ccc; background:#fff; border-radius:4px; cursor:pointer;" title="位置・サイズ・角度を初期状態に戻す">↺</button>
-            <button type="button" class="clear-poke-btn" style="padding:3px 5px; font-size:10px; border:1px solid #ccc; background:#fff; border-radius:4px; cursor:pointer;">選択解除</button>
-          </div>
-          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
-            <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
-              <input type="checkbox" class="shiny-chk">✨色違い
-            </label>
-            <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
-              <input type="checkbox" class="female-chk">♀メス
-            </label>
-            <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
-              <input type="checkbox" class="flip-chk">↔反転
-            </label>
-            <button type="button" class="rotate-poke-btn" style="padding:2px 6px; font-size:11px; border:1px solid #ccc; background:#fff; border-radius:4px; cursor:pointer;" title="時計回りに45°回転">↻45°</button>
-          </div>
+        <div class="pokemon-slot-toolbar">
+          <span class="pokemon-slot-title">${i + 1}匹目</span>
+          <label class="btn pokemon-slot-upload" for="customPokemonUpload${i}" style="color:#64748b; border-color:#e2e8f0; background:#f8fafc;">ファイルを選択</label>
+          <button type="button" class="pokemon-slot-action reset-poke-btn" title="位置・サイズ・角度を初期状態に戻す">↺</button>
+          <button type="button" class="pokemon-slot-action clear-poke-btn">選択解除</button>
+          <label class="pokemon-slot-flip">
+            <input type="checkbox" class="flip-chk">↔反転
+          </label>
+          <button type="button" class="pokemon-slot-action rotate-poke-btn" title="時計回りに45°回転">↻45°</button>
+        </div>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+          <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
+            <input type="checkbox" class="shiny-chk">✨色違い
+          </label>
+          <label style="font-size:11px; display:flex; align-items:center; gap:3px;">
+            <input type="checkbox" class="alpha-chk">オヤブン
+          </label>
+          <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
+            <input type="checkbox" class="female-chk">♀メス
+          </label>
+          <label style="font-size:11px; display:flex; align-items:center; gap:2px; cursor:pointer;">
+            <input type="checkbox" class="gender-display-chk">性別表示
+          </label>
         </div>
         <div style="display:flex; gap:4px;">
           <input type="text" class="search-inp" placeholder="名前や番号で絞り込み" style="width:45%; padding:4px 6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
@@ -1998,6 +2070,8 @@
       const formSelect = box.querySelector('.form-sel');
       const shinyCheck = box.querySelector('.shiny-chk');
       const femaleCheck = box.querySelector('.female-chk');
+      const alphaCheck = box.querySelector('.alpha-chk');
+      const genderDisplayCheck = box.querySelector('.gender-display-chk');
       const flipCheck = box.querySelector('.flip-chk');
       const rotateBtn = box.querySelector('.rotate-poke-btn');
       const resetBtn = box.querySelector('.reset-poke-btn');
@@ -2156,7 +2230,9 @@
       };
 
       shinyCheck.onchange = () => { chosenPokemons.at(i).shiny = shinyCheck.checked; render(); };
+      alphaCheck.onchange = () => { chosenPokemons.at(i).alpha = alphaCheck.checked; render(); };
       femaleCheck.onchange = () => { chosenPokemons.at(i).female = femaleCheck.checked; render(); };
+      genderDisplayCheck.onchange = () => { chosenPokemons.at(i).showGender = genderDisplayCheck.checked; render(); };
       flipCheck.onchange = () => { chosenPokemons.at(i).flip = flipCheck.checked; render(); };
       rotateBtn.onclick = () => {
         const poke = chosenPokemons.at(i);
@@ -2194,8 +2270,8 @@
           poke.customImageSequence = ++customImageSequence;
           poke.shiny = false;
           poke.female = false;
-          shinyCheck.checked = false;
           femaleCheck.checked = false;
+          shinyCheck.checked = false;
           select.value = '0';
           updateFormDropdown(0);
           updateCustomImageControls();
