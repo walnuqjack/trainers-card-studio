@@ -709,6 +709,7 @@
         <li>手持ちポケモンの画像・図鑑データには <strong>PokéAPI</strong> の公開リソースを使用しています。</li>
         <li>ギザみみピチュー（Spiky-eared Pichu）イラスト：<a href="https://www.deviantart.com/ericsebastianes/art/Spiky-Eared-Pichu-Home-style-1075410999" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ericsebastianes</a></li>
         <li>おきがえピカチュウ（Cosplay Pikachu）イラスト：<a href="https://www.deviantart.com/ericsebastianes/art/Cosplay-Pikachu-HOME-Style-1416228710" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ericsebastianes</a></li>
+        <li>ロックスターピカチュウ（Rockstar Pikachu）イラスト：<a href="https://www.deviantart.com/ericsebastianes/art/Rockstar-Pikachu-HOME-Style-1416482658" target="_blank" rel="noopener noreferrer" style="color: #2563eb;">ericsebastianes</a></li>
         <li>使用フォント：<strong>Murecho</strong>（Google Fonts / SIL Open Font License 1.1）</li>
       </ul>
     </div>
@@ -1034,6 +1035,9 @@
     }
     if (dexStr === '25-cosplay') {
       return poke.shiny ? 'images/pikachu_cosplay_shiny.png' : 'images/pikachu_cosplay.png';
+    }
+    if (dexStr === '25-rock-star') {
+      return 'images/pikachu_rock_star.png';
     }
 
     // 底の刻印違い・模様なし等、HOMEスプライトに別画像がないものは通常姿の画像IDを使用
@@ -2496,6 +2500,15 @@
       });
     }
     if (cosplayPikachu) formToSpecies.set('25-cosplay', 25);
+
+    if (cosplayPikachu && !cosplayPikachu.forms.some(form => form.id === '25-rock-star')) {
+      cosplayPikachu.forms.push({
+        id: '25-rock-star',
+        formName: 'ロックスター / Rockstar Pikachu：by ericsebastianes',
+        isDefault: false
+      });
+    }
+    if (cosplayPikachu) formToSpecies.set('25-rock-star', 25);
 
     slotUpdaters.forEach(fn => fn());
   }
